@@ -1,0 +1,67 @@
+<%- include('../partials/header') %>
+
+<div class="admin-layout">
+  <%- include('sidebar') %>
+  <div class="admin-content">
+    <h2 style="color:var(--gray-800);margin-bottom:1.5rem">Dashboard</h2>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-number"><%= stats.activeProducts %></div>
+        <div class="stat-label">Active Products</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number"><%= stats.totalProducts %></div>
+        <div class="stat-label">Total Products</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, #e65100, #ff9800)">
+        <div class="stat-number"><%= stats.pendingOrders %></div>
+        <div class="stat-label">Pending Orders</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, var(--teal), var(--teal-light))">
+        <div class="stat-number"><%= stats.totalOrders %></div>
+        <div class="stat-label">Total Orders</div>
+      </div>
+    </div>
+
+    <h3 style="color:var(--gray-800);margin-bottom:1rem">Recent Orders</h3>
+    <% if (orders.length === 0) { %>
+      <p style="color:#666">No orders yet.</p>
+    <% } else { %>
+      <table>
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Type</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% for (const order of orders) { %>
+            <tr>
+              <td>#<%= order.id %></td>
+              <td><%= order.customer_name %></td>
+              <td>
+                <% if (order.order_type === 'future_order') { %>
+                  <span class="badge" style="background:#fff7ed;color:#c2410c">Future<% if (order.pickup_date) { %> - <%= new Date(order.pickup_date + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'}) %><% } %></span>
+                <% } else { %>
+                  <span class="badge" style="background:#ecfdf5;color:#15803d">Now</span>
+                <% } %>
+              </td>
+              <td>$<%= order.total.toFixed(2) %></td>
+              <td><span class="badge badge-<%= order.status %>"><%= order.status %></span></td>
+              <td><%= new Date(order.created_at).toLocaleDateString() %></td>
+              <td><a href="/admin/orders/<%= order.id %>" class="btn btn-sm btn-outline">View</a></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

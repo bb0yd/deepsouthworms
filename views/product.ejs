@@ -1,0 +1,35 @@
+<%- include('partials/header') %>
+
+<p style="margin-bottom:1rem;font-size:0.9rem">
+  <a href="/">Home</a> &raquo;
+  <a href="/category/<%= product.category_slug %>"><%= product.category_name %></a> &raquo;
+  <%= product.name %>
+</p>
+
+<div class="product-detail">
+  <div class="detail-img">
+    <% if (product.image_path) { %>
+      <img src="<%= product.image_path %>" alt="<%= product.name %>">
+    <% } else if (product.category_slug === 'mealworms') { %>
+      &#x1FAB1;
+    <% } else { %>
+      &#x1F95A;
+    <% } %>
+  </div>
+  <div class="detail-info">
+    <h2><%= product.name %></h2>
+    <div class="price">$<%= product.price.toFixed(2) %></div>
+    <% if (product.computed_available > 0) { %>
+      <p style="color:var(--teal);font-weight:600;margin-bottom:1rem"><%= product.computed_available %> available</p>
+    <% } else { %>
+      <p style="color:var(--danger);font-weight:600;margin-bottom:1rem">Currently out of stock</p>
+    <% } %>
+    <p class="description"><%= product.description %></p>
+    <br>
+    <% if (product.computed_available > 0) { %>
+      <a href="/order" class="btn btn-primary">Place an Order</a>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

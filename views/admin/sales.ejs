@@ -1,0 +1,92 @@
+<%- include('../partials/header') %>
+
+<div class="admin-layout">
+  <%- include('sidebar') %>
+  <div class="admin-content">
+    <h2 style="color:var(--gray-800);font-size:1.25rem;margin-bottom:1.25rem">Sales Report</h2>
+
+    <!-- Summary stats -->
+    <div class="stat-grid" style="margin-bottom:1.5rem">
+      <div class="stat-card">
+        <div class="stat-number">$<%= totals.total_revenue.toFixed(2) %></div>
+        <div class="stat-label">All-Time Revenue</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, var(--teal), var(--teal-light))">
+        <div class="stat-number"><%= totals.total_eggs %></div>
+        <div class="stat-label">Total Eggs Sold</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, #e65100, #ff9800)">
+        <div class="stat-number">$<%= last7.revenue.toFixed(2) %></div>
+        <div class="stat-label">Last 7 Days</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, #5b21b6, #8b5cf6)">
+        <div class="stat-number">$<%= last30.revenue.toFixed(2) %></div>
+        <div class="stat-label">Last 30 Days</div>
+      </div>
+    </div>
+
+    <!-- Period summaries -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+      <div class="card" style="padding:1rem">
+        <h4 style="color:var(--gray-600);font-size:0.8rem;text-transform:uppercase;margin-bottom:0.5rem">Last 7 Days</h4>
+        <div style="font-size:0.9rem;color:var(--gray-700)">
+          <div><strong><%= last7.orders %></strong> orders</div>
+          <div><strong><%= last7.eggs %></strong> eggs sold</div>
+          <div><strong>$<%= last7.revenue.toFixed(2) %></strong> revenue</div>
+        </div>
+      </div>
+      <div class="card" style="padding:1rem">
+        <h4 style="color:var(--gray-600);font-size:0.8rem;text-transform:uppercase;margin-bottom:0.5rem">Last 30 Days</h4>
+        <div style="font-size:0.9rem;color:var(--gray-700)">
+          <div><strong><%= last30.orders %></strong> orders</div>
+          <div><strong><%= last30.eggs %></strong> eggs sold</div>
+          <div><strong>$<%= last30.revenue.toFixed(2) %></strong> revenue</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily breakdown -->
+    <h3 style="color:var(--gray-800);font-size:1rem;margin-bottom:0.75rem">Daily Breakdown</h3>
+    <% if (dailySales.length === 0) { %>
+      <p style="color:var(--gray-500);text-align:center;padding:1rem">No sales yet.</p>
+    <% } else { %>
+      <div class="mobile-cards">
+        <% for (const day of dailySales) { %>
+          <div class="card" style="margin-bottom:0.5rem;padding:0.75rem">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <strong style="color:var(--gray-700)"><%= new Date(day.sale_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) %></strong>
+                <div style="font-size:0.8rem;color:var(--gray-500)"><%= day.order_count %> order<%= day.order_count !== 1 ? 's' : '' %> &middot; <%= day.eggs_sold %> eggs</div>
+              </div>
+              <div style="font-size:1.15rem;font-weight:700;color:var(--teal)">$<%= day.revenue.toFixed(2) %></div>
+            </div>
+          </div>
+        <% } %>
+      </div>
+      <div class="desktop-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Orders</th>
+              <th>Eggs Sold</th>
+              <th>Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const day of dailySales) { %>
+              <tr>
+                <td><%= new Date(day.sale_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}) %></td>
+                <td><%= day.order_count %></td>
+                <td><strong><%= day.eggs_sold %></strong></td>
+                <td style="color:var(--teal);font-weight:700">$<%= day.revenue.toFixed(2) %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

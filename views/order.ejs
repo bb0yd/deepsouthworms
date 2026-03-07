@@ -1,0 +1,315 @@
+<%- include('partials/header') %>
+
+<% if (success) { %>
+  <div class="alert alert-success"><%= success %></div>
+<% } %>
+<% if (error) { %>
+  <div class="alert alert-error"><%= error %></div>
+<% } %>
+
+<% if (products.length === 0) { %>
+  <div class="card" style="text-align:center;padding:2.5rem 1.5rem">
+    <div style="font-size:2.5rem;margin-bottom:0.75rem">🐔🪱</div>
+    <h2 style="color:var(--gray-800);font-size:1.25rem;margin-bottom:0.5rem">We're All Sold Out!</h2>
+    <p style="color:var(--gray-500);font-size:0.95rem;margin-bottom:1rem;max-width:400px;margin-left:auto;margin-right:auto">Our hens and worms are hard at work but everything is sold out right now. Check back soon — fresh products go fast around here!</p>
+    <a href="/" class="btn btn-primary" style="max-width:200px">Back to Store</a>
+  </div>
+<% } else { %>
+
+<h2 class="section-title">Place an Order</h2>
+<p style="color:var(--gray-500);margin-bottom:1.25rem;font-size:0.9rem">Select your items, choose pickup now or future order, and we'll be in touch!</p>
+
+<div class="card">
+  <form method="POST" action="/order" id="orderForm">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="customer_name">Your Name *</label>
+        <input type="text" id="customer_name" name="customer_name" required>
+      </div>
+      <div class="form-group">
+        <label for="customer_email">Email *</label>
+        <input type="email" id="customer_email" name="customer_email" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="customer_phone">Phone</label>
+      <input type="tel" id="customer_phone" name="customer_phone">
+    </div>
+
+    <h3 style="margin:1.25rem 0 0.75rem;color:var(--gray-800);font-weight:700;font-size:1rem">How would you like to order?</h3>
+    <div class="radio-cards">
+      <label class="radio-card">
+        <input type="radio" name="order_type" value="pickup_now" checked>
+        <div class="card-content">
+          <strong>Want It Now</strong>
+          <span>Ready for pickup today</span>
+        </div>
+      </label>
+      <label class="radio-card">
+        <input type="radio" name="order_type" value="future_order" id="futureRadio">
+        <div class="card-content">
+          <strong>Future Order</strong>
+          <span>Reserve for later</span>
+        </div>
+      </label>
+    </div>
+
+    <div id="pickupDateGroup" class="form-group" style="display:none;max-width:300px">
+      <label for="pickup_date">Pickup Date *</label>
+      <input type="date" id="pickup_date" name="pickup_date" min="">
+    </div>
+
+    <h3 style="margin:1.25rem 0 0.75rem;color:var(--gray-800);font-weight:700;font-size:1rem">Select Items</h3>
+      <div class="order-cards">
+        <% for (const p of products) { %>
+          <div class="order-item-card" data-product-id="<%= p.id %>" data-price="<%= p.price %>" data-unit-size="<%= p.unit_size %>" data-pool-total="<%= p.pool_total !== null ? p.pool_total : '' %>">
+            <div class="order-item-info">
+              <div class="item-name"><%= p.name %></div>
+              <div class="item-price">$<%= p.price.toFixed(2) %></div>
+              <div class="item-stock" data-stock-display="<%= p.id %>">
+                <span data-remaining="<%= p.id %>"><%= p.computed_available %></span> available
+              </div>
+            </div>
+            <div class="order-item-qty">
+              <label style="font-size:0.72rem;color:var(--gray-500);font-weight:600;text-align:center;display:block;margin-bottom:0.2rem">QTY</label>
+              <input type="number" name="qty_<%= p.id %>" min="0" max="<%= p.computed_available %>" value="0" data-qty-input="<%= p.id %>" inputmode="numeric">
+            </div>
+          </div>
+        <% } %>
+      </div>
+
+      <div id="orderTotal" style="margin-top:1rem;padding:1rem;background:var(--gray-50);border-radius:var(--radius-sm);border:1px solid var(--gray-200);display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600;color:var(--gray-700)">Order Total</span>
+          <span id="totalAmount" style="font-size:1.3rem;font-weight:800;color:var(--teal)">$0.00</span>
+        </div>
+      </div>
+
+    <div class="form-group" style="margin-top:1.25rem">
+      <label for="notes">Notes (optional)</label>
+      <textarea id="notes" name="notes" placeholder="Preferred pickup time, delivery address, etc."></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block" style="margin-top:0.5rem;max-width:400px" id="submitBtn">Submit Order</button>
+  </form>
+</div>
+<% } %>
+
+<% if (products.length > 0) { %>
+<script>
+(function() {
+  // Date picker toggle for future orders
+  var radios = document.querySelectorAll('input[name="order_type"]');
+  var dateGroup = document.getElementById('pickupDateGroup');
+  var dateInput = document.getElementById('pickup_date');
+
+  if (dateInput) {
+    // Set min date to tomorrow
+    var tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    dateInput.min = tomorrow.toISOString().split('T')[0];
+  }
+
+  radios.forEach(function(radio) {
+    radio.addEventListener('change', function() {
+      if (this.value === 'future_order') {
+        dateGroup.style.display = 'block';
+        dateInput.required = true;
+      } else {
+        dateGroup.style.display = 'none';
+        dateInput.required = false;
+        dateInput.value = '';
+      }
+    });
+  });
+
+  var cards = document.querySelectorAll('.order-item-card');
+  var totalEl = document.getElementById('orderTotal');
+  var totalAmountEl = document.getElementById('totalAmount');
+  if (!cards.length) return;
+
+  // Build product info and pool data
+  var productInfo = {};
+  var pools = {}; // poolKey -> total
+
+  cards.forEach(function(card) {
+    var id = card.dataset.productId;
+    var unitSize = parseInt(card.dataset.unitSize, 10);
+    var poolTotal = card.dataset.poolTotal;
+    var price = parseFloat(card.dataset.price);
+
+    productInfo[id] = { unitSize: unitSize, price: price, poolKey: null };
+
+    if (poolTotal !== '') {
+      // This product shares a pool
+      var poolKey = 'pool_' + poolTotal + '_' + unitSize; // temp - we'll group by actual pool
+      // Actually group by pool total value initially - all egg products share same pool
+      productInfo[id].poolKey = 'shared';
+      if (!pools['shared']) {
+        pools['shared'] = parseInt(poolTotal, 10);
+      }
+    }
+  });
+
+  function updateDisplay() {
+    var total = 0;
+    var hasItems = false;
+
+    // Calculate pool usage
+    var poolUsed = {};
+    for (var key in pools) poolUsed[key] = 0;
+
+    cards.forEach(function(card) {
+      var id = card.dataset.productId;
+      var info = productInfo[id];
+      var input = document.querySelector('[data-qty-input="' + id + '"]');
+      var qty = parseInt(input.value, 10) || 0;
+      if (qty < 0) { qty = 0; input.value = 0; }
+
+      if (info.poolKey) {
+        poolUsed[info.poolKey] += qty * info.unitSize;
+      }
+
+      if (qty > 0) {
+        total += info.price * qty;
+        hasItems = true;
+      }
+    });
+
+    // Now update available display for each product
+    cards.forEach(function(card) {
+      var id = card.dataset.productId;
+      var info = productInfo[id];
+      var input = document.querySelector('[data-qty-input="' + id + '"]');
+      var remainingEl = document.querySelector('[data-remaining="' + id + '"]');
+      var stockDisplay = document.querySelector('[data-stock-display="' + id + '"]');
+      var qty = parseInt(input.value, 10) || 0;
+
+      var available;
+      if (info.poolKey) {
+        var poolRemaining = pools[info.poolKey] - poolUsed[info.poolKey];
+        // Available = what this product could still add (pool remaining + what this product already took) / unit_size
+        var myUsage = qty * info.unitSize;
+        available = Math.floor((poolRemaining + myUsage) / info.unitSize);
+      } else {
+        available = parseInt(card.dataset.poolTotal || '0', 10) || parseInt(input.max, 10);
+      }
+
+      // Clamp qty
+      if (qty > available) {
+        qty = available;
+        input.value = qty;
+        // Recalculate pool usage
+        if (info.poolKey) {
+          poolUsed[info.poolKey] = 0;
+          cards.forEach(function(c2) {
+            var id2 = c2.dataset.productId;
+            var info2 = productInfo[id2];
+            var inp2 = document.querySelector('[data-qty-input="' + id2 + '"]');
+            if (info2.poolKey) {
+              poolUsed[info2.poolKey] += (parseInt(inp2.value, 10) || 0) * info2.unitSize;
+            }
+          });
+        }
+      }
+
+      input.max = available;
+
+      var remaining;
+      if (info.poolKey) {
+        remaining = Math.floor((pools[info.poolKey] - poolUsed[info.poolKey]) / info.unitSize);
+      } else {
+        remaining = available - qty;
+      }
+
+      remainingEl.textContent = remaining;
+
+      if (remaining === 0) {
+        stockDisplay.style.color = 'var(--danger)';
+        stockDisplay.style.fontWeight = '600';
+      } else if (remaining <= 2) {
+        stockDisplay.style.color = 'var(--warning)';
+        stockDisplay.style.fontWeight = '600';
+      } else {
+        stockDisplay.style.color = '';
+        stockDisplay.style.fontWeight = '';
+      }
+    });
+
+    // Recalc total after clamp
+    total = 0; hasItems = false;
+    cards.forEach(function(card) {
+      var id = card.dataset.productId;
+      var info = productInfo[id];
+      var qty = parseInt(document.querySelector('[data-qty-input="' + id + '"]').value, 10) || 0;
+      if (qty > 0) { total += info.price * qty; hasItems = true; }
+    });
+
+    if (hasItems) {
+      totalEl.style.display = 'block';
+      totalAmountEl.textContent = '$' + total.toFixed(2);
+    } else {
+      totalEl.style.display = 'none';
+    }
+  }
+
+  cards.forEach(function(card) {
+    var id = card.dataset.productId;
+    var input = document.querySelector('[data-qty-input="' + id + '"]');
+    input.addEventListener('input', updateDisplay);
+    input.addEventListener('change', updateDisplay);
+  });
+
+  // Refresh stock from server
+  function refreshStock() {
+    fetch('/api/stock')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        // Update pool totals
+        if (data.pools) {
+          for (var poolId in data.pools) {
+            pools['shared'] = data.pools[poolId];
+          }
+        }
+        // Update non-pooled products
+        if (data.stock) {
+          cards.forEach(function(card) {
+            var id = card.dataset.productId;
+            var info = productInfo[id];
+            if (!info.poolKey && data.stock[id]) {
+              var input = document.querySelector('[data-qty-input="' + id + '"]');
+              input.max = data.stock[id].available;
+              var qty = parseInt(input.value, 10) || 0;
+              if (qty > data.stock[id].available) input.value = data.stock[id].available;
+            }
+          });
+        }
+        updateDisplay();
+      })
+      .catch(function() {});
+  }
+
+  setInterval(refreshStock, 30000);
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) refreshStock();
+  });
+
+  // Pre-select product from URL param
+  var params = new URLSearchParams(window.location.search);
+  var preselect = params.get('product');
+  if (preselect) {
+    var preInput = document.querySelector('[data-qty-input="' + preselect + '"]');
+    if (preInput) {
+      preInput.value = 1;
+      // Scroll to the order form
+      var formEl = document.getElementById('orderForm');
+      if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  updateDisplay();
+})();
+</script>
+<% } %>
+
+<%- include('partials/footer') %>

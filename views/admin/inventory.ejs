@@ -1,0 +1,139 @@
+<%- include('../partials/header') %>
+
+<div class="admin-layout">
+  <%- include('sidebar') %>
+  <div class="admin-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.5rem">
+      <h2 style="color:var(--gray-800);font-size:1.25rem">Inventory</h2>
+      <a href="/admin/products/new" class="btn btn-primary btn-sm">+ Add Product</a>
+    </div>
+
+    <% if (success) { %>
+      <div class="alert alert-success"><%= success %></div>
+    <% } %>
+    <% if (error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <form method="POST" action="/admin/inventory/quick-update">
+
+      <% for (const cat of categories) { %>
+        <% const catProducts = products.filter(p => p.category_id === cat.id); %>
+        <% if (catProducts.length === 0) continue; %>
+
+        <h3 style="color:var(--gray-800);font-size:1rem;margin:1.5rem 0 0.75rem;padding-bottom:0.5rem;border-bottom:2px solid var(--gray-200)"><%= cat.name %></h3>
+
+        <% if (cat.shared_stock !== null) { %>
+          <!-- Shared pool stock -->
+          <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+            <label style="font-weight:700;color:var(--gray-700);font-size:0.9rem;white-space:nowrap">
+              Total <%= cat.stock_unit_label || 'units' %> on hand:
+            </label>
+            <input type="number" name="pool_<%= cat.id %>" value="<%= cat.shared_stock %>" min="0"
+              style="width:80px;padding:0.5rem;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);font-size:16px;text-align:center;font-weight:700">
+          </div>
+        <% } %>
+
+        <!-- Mobile: card layout -->
+        <div class="mobile-cards">
+          <div class="inventory-cards">
+            <% for (const p of catProducts) { %>
+              <div class="inv-card">
+                <div class="inv-card-header">
+                  <span class="inv-name"><%= p.name %></span>
+                  <% if (cat.shared_stock !== null) { %>
+                    <span class="inv-category"><%= p.unit_size %> per unit</span>
+                  <% } %>
+                </div>
+                <div class="inv-card-fields">
+                  <div class="inv-field">
+                    <label>Price ($)</label>
+                    <input type="number" name="price_<%= p.id %>" value="<%= p.price %>" step="0.01" min="0">
+                  </div>
+                  <% if (cat.shared_stock === null) { %>
+                    <div class="inv-field">
+                      <label>Stock</label>
+                      <input type="number" name="qty_<%= p.id %>" value="<%= p.quantity_available %>" min="0">
+                    </div>
+                  <% } else { %>
+                    <div class="inv-field">
+                      <label>Can sell</label>
+                      <div style="font-size:1.1rem;font-weight:700;color:var(--teal);padding-top:0.3rem;text-align:center">
+                        <%= Math.floor(cat.shared_stock / p.unit_size) %>
+                      </div>
+                    </div>
+                  <% } %>
+                  <div class="inv-field-check">
+                    <input type="checkbox" name="active_<%= p.id %>" value="1" <%= p.active ? 'checked' : '' %>>
+                    <span>Active</span>
+                  </div>
+                </div>
+                <div class="inv-card-actions">
+                  <a href="/admin/products/<%= p.id %>/edit" class="btn btn-sm btn-outline">Edit</a>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Desktop: table layout -->
+        <div class="desktop-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Price ($)</th>
+                <% if (cat.shared_stock === null) { %>
+                  <th>Stock</th>
+                <% } else { %>
+                  <th>Can Sell</th>
+                <% } %>
+                <th>Active</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const p of catProducts) { %>
+                <tr>
+                  <td>
+                    <strong><%= p.name %></strong>
+                    <% if (cat.shared_stock !== null) { %>
+                      <span style="font-size:0.78rem;color:var(--gray-400);display:block">(<%= p.unit_size %> eggs per unit)</span>
+                    <% } %>
+                  </td>
+                  <td data-desktop-price="<%= p.id %>"><%= p.price %></td>
+                  <td>
+                    <% if (cat.shared_stock === null) { %>
+                      <span data-desktop-qty="<%= p.id %>"><%= p.quantity_available %></span>
+                    <% } else { %>
+                      <strong style="color:var(--teal);font-size:1.1rem"><%= Math.floor(cat.shared_stock / p.unit_size) %></strong>
+                    <% } %>
+                  </td>
+                  <td data-desktop-active="<%= p.id %>"><%= p.active ? 'Yes' : 'No' %></td>
+                  <td>
+                    <div style="display:flex;gap:0.35rem">
+                      <a href="/admin/products/<%= p.id %>/edit" class="btn btn-sm btn-outline">Edit</a>
+                      <form method="POST" action="/admin/products/<%= p.id %>/delete" style="display:inline" onsubmit="return confirm('Delete this product?')">
+                        <button type="submit" class="btn btn-sm btn-danger">Del</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+
+      <% if (products.length > 0) { %>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:1.25rem;max-width:300px">Save All Changes</button>
+      <% } %>
+    </form>
+
+    <% if (products.length === 0) { %>
+      <p style="text-align:center;padding:2rem;color:var(--gray-500)">No products yet. <a href="/admin/products/new">Add your first product</a>.</p>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

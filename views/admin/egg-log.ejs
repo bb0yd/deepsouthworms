@@ -1,0 +1,174 @@
+<%- include('../partials/header') %>
+
+<div class="admin-layout">
+  <%- include('sidebar') %>
+  <div class="admin-content">
+    <h2 style="color:var(--gray-800);font-size:1.25rem;margin-bottom:1.25rem">Egg Production Log</h2>
+
+    <% if (success) { %>
+      <div class="alert alert-success"><%= success %></div>
+    <% } %>
+
+    <!-- Stats overview -->
+    <div class="stat-grid" style="margin-bottom:1.5rem">
+      <div class="stat-card">
+        <div class="stat-number"><%= eggsOnHand %></div>
+        <div class="stat-label">Eggs On Hand</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, #e65100, #ff9800)">
+        <div class="stat-number"><%= eggsCommitted %></div>
+        <div class="stat-label">Committed (Future)</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, var(--teal), var(--teal-light))">
+        <div class="stat-number"><%= Math.max(0, eggsOnHand - eggsCommitted) %></div>
+        <div class="stat-label">Available</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg, #5b21b6, #8b5cf6)">
+        <div class="stat-number"><%= stats.avgDaily %></div>
+        <div class="stat-label">Avg/Day (30d)</div>
+      </div>
+    </div>
+
+    <!-- Quick log form -->
+    <div class="card" style="margin-bottom:1.5rem">
+      <h3 style="color:var(--gray-800);font-size:1rem;margin-bottom:1rem">
+        <% if (todayLog) { %>Update Today's Count<% } else { %>Log Today's Eggs<% } %>
+      </h3>
+      <form method="POST" action="/admin/egg-log">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:0.75rem">
+          <div>
+            <label style="font-size:0.85rem;font-weight:600;color:var(--gray-600);display:block;margin-bottom:0.25rem">Date</label>
+            <input type="date" name="date" value="<%= today %>" required
+              style="width:100%;padding:0.5rem;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);font-size:16px">
+          </div>
+          <div>
+            <label style="font-size:0.85rem;font-weight:600;color:var(--gray-600);display:block;margin-bottom:0.25rem">Eggs Collected</label>
+            <input type="number" name="eggs_collected" value="<%= todayLog ? todayLog.eggs_collected : '' %>" min="0" required
+              style="width:100%;padding:0.5rem;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);font-size:16px">
+          </div>
+        </div>
+        <div style="margin-bottom:0.75rem">
+          <label style="font-size:0.85rem;font-weight:600;color:var(--gray-600);display:block;margin-bottom:0.25rem">Notes (optional)</label>
+          <input type="text" name="notes" value="<%= todayLog ? (todayLog.notes || '') : '' %>" placeholder="e.g. 2 hens broody, found nest in barn"
+            style="width:100%;padding:0.5rem;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);font-size:16px">
+        </div>
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem">
+          <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.9rem;color:var(--gray-700);cursor:pointer">
+            <input type="checkbox" name="add_to_stock" value="1" checked style="width:18px;height:18px;accent-color:var(--teal)">
+            Add to current stock
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+      </form>
+    </div>
+
+    <!-- Production stats -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+      <div class="card" style="text-align:center;padding:1rem">
+        <div style="font-size:1.5rem;font-weight:700;color:var(--teal)"><%= stats.last7 %></div>
+        <div style="font-size:0.8rem;color:var(--gray-500)">Last 7 Days</div>
+      </div>
+      <div class="card" style="text-align:center;padding:1rem">
+        <div style="font-size:1.5rem;font-weight:700;color:var(--teal)"><%= stats.last30 %></div>
+        <div style="font-size:0.8rem;color:var(--gray-500)">Last 30 Days</div>
+      </div>
+    </div>
+
+    <!-- Upcoming future orders -->
+    <% if (futureOrders.length > 0) { %>
+      <h3 style="color:var(--gray-800);font-size:1rem;margin-bottom:0.75rem">Upcoming Future Orders</h3>
+      <div class="mobile-cards">
+        <% for (const fo of futureOrders) { %>
+          <div class="card" style="margin-bottom:0.5rem;padding:0.75rem">
+            <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:0.25rem">
+              <div>
+                <strong><%= fo.customer_name %></strong>
+                <div style="font-size:0.85rem;color:var(--gray-500)"><%= fo.items_summary %></div>
+              </div>
+              <div style="text-align:right">
+                <% if (fo.pickup_date) { %>
+                  <span class="badge" style="background:#fff7ed;color:#c2410c"><%= new Date(fo.pickup_date + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'}) %></span>
+                <% } %>
+                <div><span class="badge badge-<%= fo.status %>"><%= fo.status %></span></div>
+              </div>
+            </div>
+          </div>
+        <% } %>
+      </div>
+      <div class="desktop-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Items</th>
+              <th>Pickup Date</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const fo of futureOrders) { %>
+              <tr>
+                <td><%= fo.customer_name %></td>
+                <td><%= fo.items_summary %></td>
+                <td>
+                  <% if (fo.pickup_date) { %>
+                    <%= new Date(fo.pickup_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) %>
+                  <% } else { %>
+                    -
+                  <% } %>
+                </td>
+                <td><span class="badge badge-<%= fo.status %>"><%= fo.status %></span></td>
+                <td><a href="/admin/orders/<%= fo.id %>" class="btn btn-sm btn-outline">View</a></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+
+    <!-- Recent log entries -->
+    <h3 style="color:var(--gray-800);font-size:1rem;margin:<% if (futureOrders.length > 0) { %>1.5rem<% } else { %>0<% } %> 0 0.75rem">Recent Entries</h3>
+    <% if (logs.length === 0) { %>
+      <p style="color:var(--gray-500);text-align:center;padding:1rem">No egg log entries yet. Start logging above!</p>
+    <% } else { %>
+      <div class="mobile-cards">
+        <% for (const log of logs) { %>
+          <div class="card" style="margin-bottom:0.5rem;padding:0.75rem">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <strong style="color:var(--gray-700)"><%= new Date(log.date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) %></strong>
+                <% if (log.notes) { %>
+                  <div style="font-size:0.8rem;color:var(--gray-500);margin-top:0.15rem"><%= log.notes %></div>
+                <% } %>
+              </div>
+              <div style="font-size:1.25rem;font-weight:700;color:var(--teal)"><%= log.eggs_collected %></div>
+            </div>
+          </div>
+        <% } %>
+      </div>
+      <div class="desktop-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Eggs Collected</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const log of logs) { %>
+              <tr>
+                <td><%= new Date(log.date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}) %></td>
+                <td><strong style="color:var(--teal)"><%= log.eggs_collected %></strong></td>
+                <td style="color:var(--gray-500)"><%= log.notes || '-' %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

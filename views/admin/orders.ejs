@@ -1,0 +1,107 @@
+<%- include('../partials/header') %>
+
+<div class="admin-layout">
+  <%- include('sidebar') %>
+  <div class="admin-content">
+    <h2 style="color:var(--gray-800);margin-bottom:1.5rem">Orders</h2>
+
+    <% if (orders.length === 0) { %>
+      <p style="color:var(--gray-500);text-align:center;padding:2rem">No orders yet.</p>
+    <% } else { %>
+
+      <% const futureOrders = orders.filter(o => o.order_type === 'future_order' && o.status !== 'completed' && o.status !== 'cancelled'); %>
+      <% if (futureOrders.length > 0) { %>
+        <h3 style="color:var(--gray-800);margin-bottom:0.75rem;font-size:1rem">Upcoming Pickups</h3>
+        <div style="margin-bottom:2rem">
+          <div class="mobile-cards">
+            <div class="inventory-cards">
+              <% for (const order of futureOrders.sort((a,b) => (a.pickup_date||'').localeCompare(b.pickup_date||''))) { %>
+                <div class="inv-card" style="border-left:3px solid var(--warning)">
+                  <div class="inv-card-header">
+                    <span class="inv-name">#<%= order.id %> - <%= order.customer_name %></span>
+                    <span class="badge badge-<%= order.status %>"><%= order.status %></span>
+                  </div>
+                  <div style="font-size:0.85rem;color:var(--gray-600);margin-bottom:0.5rem">
+                    <strong>Pickup:</strong> <%= order.pickup_date ? new Date(order.pickup_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) : 'No date set' %>
+                    &middot; $<%= order.total.toFixed(2) %>
+                    <% if (order.customer_phone) { %>&middot; <%= order.customer_phone %><% } %>
+                  </div>
+                  <a href="/admin/orders/<%= order.id %>" class="btn btn-sm btn-outline">View Details</a>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      <% } %>
+
+      <h3 style="color:var(--gray-800);margin-bottom:0.75rem;font-size:1rem">All Orders</h3>
+
+      <!-- Mobile cards -->
+      <div class="mobile-cards">
+        <div class="inventory-cards">
+          <% for (const order of orders) { %>
+            <div class="inv-card">
+              <div class="inv-card-header">
+                <span class="inv-name">#<%= order.id %> - <%= order.customer_name %></span>
+                <span class="badge badge-<%= order.status %>"><%= order.status %></span>
+              </div>
+              <div style="font-size:0.85rem;color:var(--gray-600);margin-bottom:0.5rem">
+                $<%= order.total.toFixed(2) %> &middot;
+                <%= order.order_type === 'future_order' ? 'Future' : 'Now' %>
+                <% if (order.pickup_date) { %>&middot; Pickup: <%= new Date(order.pickup_date + 'T00:00:00').toLocaleDateString('en-US', {month:'short', day:'numeric'}) %><% } %>
+                &middot; <%= new Date(order.created_at).toLocaleDateString() %>
+              </div>
+              <a href="/admin/orders/<%= order.id %>" class="btn btn-sm btn-outline">View</a>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Desktop table -->
+      <div class="desktop-table">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Customer</th>
+              <th>Type</th>
+              <th>Pickup Date</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Ordered</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% for (const order of orders) { %>
+              <tr>
+                <td><%= order.id %></td>
+                <td><%= order.customer_name %></td>
+                <td>
+                  <% if (order.order_type === 'future_order') { %>
+                    <span class="badge" style="background:#fff7ed;color:#c2410c">Future</span>
+                  <% } else { %>
+                    <span class="badge" style="background:#ecfdf5;color:#15803d">Now</span>
+                  <% } %>
+                </td>
+                <td>
+                  <% if (order.pickup_date) { %>
+                    <%= new Date(order.pickup_date + 'T00:00:00').toLocaleDateString('en-US', {weekday:'short', month:'short', day:'numeric'}) %>
+                  <% } else { %>
+                    -
+                  <% } %>
+                </td>
+                <td>$<%= order.total.toFixed(2) %></td>
+                <td><span class="badge badge-<%= order.status %>"><%= order.status %></span></td>
+                <td><%= new Date(order.created_at).toLocaleDateString() %></td>
+                <td><a href="/admin/orders/<%= order.id %>" class="btn btn-sm btn-outline">View</a></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+
+<h2 class="section-title"><%= category.name %></h2>
+<% if (category.description) { %>
+  <p style="color:var(--gray-500);margin-bottom:1.5rem;font-size:0.9rem"><%= category.description %></p>
+<% } %>
+
+<div class="product-grid">
+  <% for (const p of products) { %>
+    <div class="product-card <%= p.computed_available <= 0 ? 'out-of-stock' : '' %>">
+      <div class="card-img">
+        <% if (p.image_path) { %>
+          <img src="<%= p.image_path %>" alt="<%= p.name %>">
+        <% } else if (category.slug === 'mealworms') { %>
+          &#x1FAB1;
+        <% } else { %>
+          &#x1F95A;
+        <% } %>
+        <% if (p.computed_available <= 0) { %>
+          <span class="out-badge">Out of Stock</span>
+        <% } %>
+      </div>
+      <div class="card-body">
+        <h3><a href="/product/<%= p.slug %>"><%= p.name %></a></h3>
+        <div class="price">$<%= p.price.toFixed(2) %></div>
+        <div class="stock <%= p.computed_available <= 0 ? 'out' : '' %>">
+          <% if (p.computed_available > 0) { %>
+            <%= p.computed_available %> available
+          <% } else { %>
+            Out of stock
+          <% } %>
+        </div>
+      </div>
+      <div class="card-actions">
+        <% if (p.computed_available > 0) { %>
+          <a href="/order" class="btn btn-outline btn-sm">Order Now</a>
+        <% } else { %>
+          <a href="/product/<%= p.slug %>" class="btn btn-outline btn-sm" style="opacity:0.5">View Details</a>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<% if (products.length === 0) { %>
+  <p style="text-align:center;color:var(--gray-500);padding:2rem;font-size:0.9rem">No products available in this category right now. Check back soon!</p>
+<% } %>
+
+<%- include('partials/footer') %>

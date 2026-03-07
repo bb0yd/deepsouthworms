@@ -1,0 +1,75 @@
+<%- include('partials/header') %>
+
+<div class="hero">
+  <h2>Deep South Worms</h2>
+  <p>Quality mealworms and farm fresh eggs from the heart of the South. Raised with care, naturally fed.</p>
+  <%
+    const eggsCat = categories.find(c => c.slug === 'eggs');
+    const wormsCat = categories.find(c => c.slug === 'mealworms');
+    const eggsAvail = eggsCat ? products.filter(p => p.category_id === eggsCat.id && p.computed_available > 0).length > 0 : false;
+    const wormsAvail = wormsCat ? products.filter(p => p.category_id === wormsCat.id && p.computed_available > 0).length > 0 : false;
+  %>
+  <% if (eggsAvail || wormsAvail) { %>
+    <div style="display:flex;gap:1rem;margin-top:1.5rem;flex-wrap:wrap;justify-content:center">
+      <% if (eggsAvail) { %>
+        <a href="/order" class="btn btn-secondary" style="font-size:1.05rem;padding:0.8rem 2.5rem">Order Eggs Now</a>
+      <% } %>
+      <% if (wormsAvail) { %>
+        <a href="/order" class="btn btn-secondary" style="font-size:1.05rem;padding:0.8rem 2.5rem">Order Mealworms</a>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<% for (const cat of categories) { %>
+  <% const catProducts = products.filter(pr => pr.category_id === cat.id); %>
+  <% const allOutOfStock = catProducts.every(p => p.computed_available <= 0); %>
+
+  <h2 class="section-title"><%= cat.name %></h2>
+
+  <% if (allOutOfStock && catProducts.length > 0) { %>
+    <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1rem;text-align:center">
+      <strong style="color:var(--gray-700)">More <%= cat.name.toLowerCase() %> coming soon!</strong>
+      <div style="font-size:0.85rem;color:var(--gray-500);margin-top:0.25rem"><a href="/contact">Contact us</a> to be notified when they're back.</div>
+    </div>
+  <% } %>
+
+  <div class="product-grid">
+    <% for (const p of catProducts) { %>
+      <div class="product-card <%= p.computed_available <= 0 ? 'out-of-stock' : '' %>">
+        <div class="card-img">
+          <% if (p.image_path) { %>
+            <img src="<%= p.image_path %>" alt="<%= p.name %>">
+          <% } else if (cat.slug === 'mealworms') { %>
+            &#x1FAB1;
+          <% } else { %>
+            &#x1F95A;
+          <% } %>
+          <% if (p.computed_available <= 0) { %>
+            <span class="out-badge">Coming Soon</span>
+          <% } %>
+        </div>
+        <div class="card-body">
+          <h3><a href="/product/<%= p.slug %>"><%= p.name %></a></h3>
+          <div class="price">$<%= p.price.toFixed(2) %></div>
+          <div class="stock <%= p.computed_available <= 0 ? 'out' : '' %>">
+            <% if (p.computed_available > 0) { %>
+              <%= p.computed_available %> available
+            <% } else { %>
+              Check back soon
+            <% } %>
+          </div>
+        </div>
+        <div class="card-actions">
+          <% if (p.computed_available > 0) { %>
+            <a href="/order?product=<%= p.id %>" class="btn btn-outline btn-sm">Order Now</a>
+          <% } else { %>
+            <a href="/product/<%= p.slug %>" class="btn btn-outline btn-sm">Learn More</a>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>
